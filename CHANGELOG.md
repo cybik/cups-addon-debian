@@ -1,8 +1,11 @@
 # Changelog
-
-## [0.0.7] - 2026-12-26
+## [0.0.8] - 2026-12-26
 
 - New version rebasing things.
+
+## [0.0.7] - 2026-09-04
+
+- Dashboard perms
 
 ## [0.0.6] - 2026-09-04
 

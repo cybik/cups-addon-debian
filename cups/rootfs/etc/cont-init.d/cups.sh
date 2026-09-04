@@ -81,6 +81,27 @@ if [ ! -f "$CONFIG_DIR/.migrated" ]; then
     touch "$CONFIG_DIR/.migrated"
 fi
 
+# Attempt to derive allow block from known rooturl
+if bashio::config.has_value 'hass_instance_rooturl'; then
+ROOT_URL="$(bashio::config 'hass_instance_rooturl')"
+fi
+
+ROOT_INTERFACE="$(bashio::addon.ip_address)"
+
+export ALLOW_BLOCK_BASE="  Allow localhost\n  Allow 10.0.0.0/8\n  Allow 172.16.0.0/12\n  Allow 192.168.0.0/16\n  Allow fe80::/10\n  Allow fd00::/8"
+export ALLOW_BLOCK_GENERAL="${ALLOW_BLOCK_BASE}"
+export ALLOW_BLOCK_LIMITED="${ALLOW_BLOCK_BASE}"
+
+if [ -n "${ROOT_URL}" ]; then
+export ALLOW_BLOCK_LIMITED="${ALLOW_BLOCK_LIMITED}\n  Allow ${ROOT_URL}"
+export ALLOW_BLOCK_GENERAL="${ALLOW_BLOCK_GENERAL}\n  Allow ${ROOT_URL}"
+fi
+
+if [ -n "${ROOT_INTERFACE}" ]; then
+export ALLOW_BLOCK_LIMITED="${ALLOW_BLOCK_LIMITED}\n  Allow ${ROOT_INTERFACE}"
+export ALLOW_BLOCK_GENERAL="${ALLOW_BLOCK_GENERAL}\n  Allow ${ROOT_INTERFACE}"
+fi
+
 # ─────────────────────────────────────────────────────────────
 # Install cupsd.conf, preserving user customisations
 #
@@ -113,38 +134,25 @@ PreserveJobHistory No
 
 # @LOCAL plus explicit v6 prefixes: Port 631 listens on IPv6 and Apple
 # clients resolve *.local to AAAA first.
+
+# Allow access from local network
 <Location />
   Order allow,deny
-  Allow localhost
   Allow @LOCAL
-  Allow 10.0.0.0/8
-  Allow 172.16.0.0/12
-  Allow 192.168.0.0/16
-  Allow fe80::/10
-  Allow fd00::/8
+  %%ALLOW_BLOCK_GENERAL%%
 </Location>
 
 <Location /admin>
   Order allow,deny
-  Allow localhost
   Allow @LOCAL
-  Allow 10.0.0.0/8
-  Allow 172.16.0.0/12
-  Allow 192.168.0.0/16
-  Allow fe80::/10
-  Allow fd00::/8
+  %%ALLOW_BLOCK_LIMITED%%
 ${AUTH_LOCATION}
 </Location>
 
 <Location /admin/conf>
   Order allow,deny
-  Allow localhost
   Allow @LOCAL
-  Allow 10.0.0.0/8
-  Allow 172.16.0.0/12
-  Allow 192.168.0.0/16
-  Allow fe80::/10
-  Allow fd00::/8
+  %%ALLOW_BLOCK_LIMITED%%
 ${AUTH_LOCATION}
 </Location>
 
@@ -152,11 +160,7 @@ ${AUTH_LOCATION}
   Order allow,deny
   Allow localhost
   Allow @LOCAL
-  Allow 10.0.0.0/8
-  Allow 172.16.0.0/12
-  Allow 192.168.0.0/16
-  Allow fe80::/10
-  Allow fd00::/8
+  %%ALLOW_BLOCK_LIMITED%%
 </Location>
 
 # Top-level <Limit> is ignored by cupsd; job ops must live in a Policy.
@@ -172,25 +176,15 @@ ${AUTH_LOCATION}
 
   <Limit Create-Job Print-Job Print-URI Validate-Job>
     Order allow,deny
-    Allow localhost
     Allow @LOCAL
-    Allow 10.0.0.0/8
-    Allow 172.16.0.0/12
-    Allow 192.168.0.0/16
-    Allow fe80::/10
-    Allow fd00::/8
+    %%ALLOW_BLOCK_LIMITED%%
   </Limit>
 
   <Limit Send-Document Send-URI Hold-Job Release-Job Restart-Job Purge-Jobs Set-Job-Attributes Create-Job-Subscription Renew-Subscription Cancel-Subscription Get-Notifications Reprocess-Job Cancel-Job Cancel-Jobs Cancel-Current-Job Cancel-My-Jobs Suspend-Current-Job Resume-Job Close-Job CUPS-Move-Job CUPS-Get-Document>
     AuthType None
     Order allow,deny
-    Allow localhost
     Allow @LOCAL
-    Allow 10.0.0.0/8
-    Allow 172.16.0.0/12
-    Allow 192.168.0.0/16
-    Allow fe80::/10
-    Allow fd00::/8
+    %%ALLOW_BLOCK_LIMITED%%
   </Limit>
 
   # Printer/class administration requires the configured admin account when
@@ -198,29 +192,21 @@ ${AUTH_LOCATION}
   <Limit Pause-Printer Resume-Printer Enable-Printer Disable-Printer Pause-Printer-After-Current-Job Hold-New-Jobs Release-Held-New-Jobs CUPS-Accept-Jobs CUPS-Reject-Jobs Promote-Job CUPS-Add-Modify-Printer CUPS-Delete-Printer CUPS-Add-Modify-Class CUPS-Delete-Class CUPS-Set-Default CUPS-Get-Devices>
 ${AUTH_POLICY}
     Order allow,deny
-    Allow localhost
     Allow @LOCAL
-    Allow 10.0.0.0/8
-    Allow 172.16.0.0/12
-    Allow 192.168.0.0/16
-    Allow fe80::/10
-    Allow fd00::/8
+    %%ALLOW_BLOCK_LIMITED%%
   </Limit>
 
   <Limit All>
     AuthType None
     Order allow,deny
-    Allow localhost
     Allow @LOCAL
-    Allow 10.0.0.0/8
-    Allow 172.16.0.0/12
-    Allow 192.168.0.0/16
-    Allow fe80::/10
-    Allow fd00::/8
+    %%ALLOW_BLOCK_LIMITED%%
   </Limit>
 </Policy>
-EOL
-    printf '%s\n' "$MANAGED_END"
+EOL | \
+  sed "s|%%ALLOW_BLOCK_LIMITED%%|${ALLOW_BLOCK_LIMITED}|g" | \
+  sed "s|%%ALLOW_BLOCK_GENERAL%%|${ALLOW_BLOCK_GENERAL}|g" \
+> "${MANAGED_END}"
 }
 
 update_managed_block() {
