@@ -1,5 +1,5 @@
 ---
-version: 0.0.5
+version: 0.0.6
 slug: cups-deb
 name: CUPS Print Server (debian)
 description: CUPS print server for network printing
