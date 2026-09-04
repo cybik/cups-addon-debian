@@ -1,5 +1,5 @@
 ---
-version: 0.0.6
+version: 0.0.7
 slug: cups-deb
 name: CUPS Print Server (debian)
 description: CUPS print server for network printing, Debian variant
@@ -13,17 +13,27 @@ usb: true
 map:
   - app_config:rw
 init: false
+options:
+  admin_username: "admin"
+  admin_password: "admin"
+schema:
+  admin_username: str
+  admin_password: password
+startup: services
+
+image: ghcr.io/cybik/cups-addon-debian-{arch}
+
+udev: true
+panel_admin: false
+panel_icon: mdi:printer
+
 ports:
   631/tcp: 631
   631/udp: 631
 ports_description:
   631/tcp: CUPS web interface and printing port
   631/udp: IPP browsing / AirPrint
-options:
-  admin_username: "admin"
-  admin_password: "admin"
-schema:
-  admin_username: string
-  admin_password: password
-startup: services
-image: ghcr.io/cybik/cups-addon-debian
+ingress: true
+ingress_entry: files
+ingress_port: 631
+ingress_stream: true
