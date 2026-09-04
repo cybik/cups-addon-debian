@@ -27,7 +27,6 @@ RUN \
         printer-driver-cups-pdf
 
 # Copy data
-## nya???
 COPY rootfs /
 
 # Expose CUPS web interface port
