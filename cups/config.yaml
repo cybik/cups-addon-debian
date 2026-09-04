@@ -1,5 +1,5 @@
 ---
-version: 0.0.8
+version: 0.0.9
 slug: cups-deb
 name: CUPS Print Server (debian)
 description: CUPS print server for network printing, Debian variant
@@ -12,6 +12,9 @@ host_network: true
 usb: true
 map:
   - app_config:rw
+  - data:rw
+  - share:rw
+  - addon_config:rw
 init: false
 
 options:
