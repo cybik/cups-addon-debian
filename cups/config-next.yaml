@@ -28,3 +28,4 @@ schema:
   admin_password: password
   printer_driver_apt_source_urls: string
 startup: services
+
