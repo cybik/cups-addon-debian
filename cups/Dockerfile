@@ -1,3 +1,4 @@
+# Gods this is bad
 FROM ghcr.io/home-assistant/base-debian:latest
 
 # Add env

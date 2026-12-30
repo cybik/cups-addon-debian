@@ -3,6 +3,8 @@
 ## [0.0.11] - 2026-12-26
 
 - New version rebasing things.
+- Merry holidaze
+
 ## [0.0.10] - 2026-09-04
 
 - Need to bonk
