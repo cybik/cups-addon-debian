@@ -14,24 +14,24 @@ RUN apt update
 RUN \
     bash -c 'echo "deb https://www.bchemnet.com/suldr/ debian extra" >> /etc/apt/sources.list' && \
     curl https://www.bchemnet.com/suldr/pool/debian/extra/su/suldr-keyring_4_all.deb -o "/tmp/keyring.deb" \
-        && apt install -y "/tmp/keyring.deb" && rm -f "/tmp/keyring.deb"
+        && apt install -y "/tmp/keyring.deb" && rm -f "/tmp/keyring.deb" && apt update && apt install -y suldr-keyring
 
 # Install all the things
-RUN apt update && apt install -y suldr-keyring
 RUN apt update && \
     apt install -y \
         printer-driver-all cups-filters cups-ppdc bluez-cups cups cups-bsd hplip \
         openprinting-ppds scdaemon rng-tools gpm gutenprint-locales hpijs-ppds \
         magicfilter psutils avahi-autoipd printer-driver-cups-pdf \
         suld-driver2-1.00.39 suld-ppd-4 suld-driver2-common-1 \
-        zsh git nano
+        cups-backend-bjnp cups-x2go
 
-# I refuse to not have this available
-RUN sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+# I refuse to not ZSH and oh-my-zsh available
 # Change shell because reasons
-RUN usermod --shell /bin/zsh root
 # Default because a further pft
-RUN sed -i "s|/bin/sh|/bin/zsh|g" /etc/default/useradd
+RUN apt update && apt install -y zsh git nano \
+    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended && \
+    usermod --shell /bin/zsh root && \
+    sed -i "s|/bin/sh|/bin/zsh|g" /etc/default/useradd
 
 # Copy data
 COPY rootfs /
