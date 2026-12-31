@@ -203,10 +203,8 @@ ${AUTH_POLICY}
     %%ALLOW_BLOCK_LIMITED%%
   </Limit>
 </Policy>
-EOL | \
-  sed "s|%%ALLOW_BLOCK_LIMITED%%|${ALLOW_BLOCK_LIMITED}|g" | \
-  sed "s|%%ALLOW_BLOCK_GENERAL%%|${ALLOW_BLOCK_GENERAL}|g" \
-> "${MANAGED_END}"
+EOL
+    printf '%s\n' "$MANAGED_END"
 }
 
 update_managed_block() {
@@ -222,7 +220,10 @@ update_managed_block() {
     ' "$CUPSD_CONF" > "$CUPSD_CONF.tmp"
 }
 
-render_managed_config > "$CUPSD_CONF.new"
+render_managed_config | \
+  sed "s|%%ALLOW_BLOCK_LIMITED%%|${ALLOW_BLOCK_LIMITED}|g" | \
+  sed "s|%%ALLOW_BLOCK_GENERAL%%|${ALLOW_BLOCK_GENERAL}|g" \
+  > "$CUPSD_CONF.new"
 
 if [ ! -s "$CUPSD_CONF" ]; then
     mv "$CUPSD_CONF.new" "$CUPSD_CONF"
