@@ -23,8 +23,8 @@ jobs:
         with:
           image-name: 'cups-addon-debian-amd64'
           platforms: 'linux/amd64'
-          docker-build-context: 'cups'
-          docker-file-path: 'cups/Dockerfile'
+          docker-build-context: 'cups-deb'
+          docker-file-path: 'cups-deb/Dockerfile'
           labels: |
             io.hass.version=${{ steps.get_version.outputs.version-number }}
             io.hass.type=app

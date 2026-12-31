@@ -44,7 +44,7 @@ jobs:
           sudo apt-get install -y -qq shellcheck
           # -s bash: the s6 shebang (`#!/usr/bin/with-contenv bash`) is not
           # recognized by ShellCheck and would otherwise trip SC1008.
-          shellcheck --severity=error -s bash cups/rootfs/etc/cont-init.d/*
+          shellcheck --severity=error -s bash cups-deb/rootfs/etc/cont-init.d/*
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
