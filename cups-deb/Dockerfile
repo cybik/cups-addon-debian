@@ -17,15 +17,21 @@ RUN \
         && apt install -y "/tmp/keyring.deb" && rm -f "/tmp/keyring.deb"
 
 # Install all the things
-RUN \
-    apt update && \
-    apt install -y suldr-keyring && \
+RUN apt update && apt install -y suldr-keyring
+RUN apt update && \
     apt install -y \
         printer-driver-all cups-filters cups-ppdc bluez-cups cups cups-bsd hplip \
         openprinting-ppds scdaemon rng-tools gpm gutenprint-locales hpijs-ppds \
-        magicfilter psutils avahi-autoipd \
+        magicfilter psutils avahi-autoipd printer-driver-cups-pdf \
         suld-driver2-1.00.39 suld-ppd-4 suld-driver2-common-1 \
-        printer-driver-cups-pdf
+        zsh git nano
+
+# I refuse to not have this available
+RUN sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+# Change shell because reasons
+RUN usermod --shell /bin/zsh root
+# Default because a further pft
+RUN sed -i "s|/bin/sh|/bin/zsh|g" /etc/default/useradd
 
 # Copy data
 COPY rootfs /

@@ -7,23 +7,28 @@ url: https://github.com/cybik/cups-addon-debian
 codenotary: cybik@cybik.moe
 arch:
   - amd64
+  #- aarch64
 hassio_api: true
 host_network: true
 usb: true
 map:
   - app_config:rw
-  - data:rw
-  - share:rw
+  - homeassistant_config:rw
   - addon_config:rw
   - all_addon_configs:rw
-  - homeassistant_config:rw
-  - addons:rw
-  - backup:rw
+#  - data:rw
+#  - share:rw
+#  - addons:rw
+#  - backup:rw
 init: false
 
 options:
+  admin_username: "admin"
+  admin_password: "admin"
   hass_instance_rooturl: ""
 schema:
+  admin_username: str
+  admin_password: password
   hass_instance_rooturl: str
 
 startup: services
@@ -41,7 +46,7 @@ ports_description:
   631/tcp: CUPS web interface and printing port
   631/udp: IPP browsing / AirPrint
 
-ingress: true
-ingress_entry: files
-ingress_port: 631
-ingress_stream: true
+#ingress: true
+#ingress_entry: files
+#ingress_port: 631
+#ingress_stream: true
