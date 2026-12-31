@@ -86,7 +86,7 @@ if bashio::config.has_value 'hass_instance_rooturl'; then
 ROOT_URL="$(bashio::config 'hass_instance_rooturl')"
 fi
 
-ROOT_INTERFACE="$(bashio::addon.ip_address)"
+ROOT_INTERFACE="$(bashio::app.ip_address)"
 
 export ALLOW_BLOCK_BASE="  Allow localhost\n  Allow 10.0.0.0/8\n  Allow 172.16.0.0/12\n  Allow 192.168.0.0/16\n  Allow fe80::/10\n  Allow fd00::/8"
 export ALLOW_BLOCK_GENERAL="${ALLOW_BLOCK_BASE}"
@@ -112,10 +112,12 @@ fi
 # "ServerAlias *" from the CUPS web UI) are kept as-is.
 # ─────────────────────────────────────────────────────────────
 CUPSD_CONF="$CONFIG_DIR/cupsd.conf"
+MANAGED_BEGIN="# >>> CUPS ADD-ON MANAGED CONFIG (regenerated on start; add custom settings outside) >>>"
+MANAGED_END="# <<< CUPS ADD-ON MANAGED CONFIG <<<"
 
 render_managed_config() {
     cat << EOL
-# >>> CUPS ADD-ON MANAGED CONFIG (regenerated on start; add custom settings outside) >>>
+${MANAGED_BEGIN}
 # Listen on all interfaces (Port covers TCP+UDP for IPP/AirPrint)
 Port 631
 Listen /run/cups/cups.sock
@@ -201,7 +203,7 @@ ${AUTH_POLICY}
     %%ALLOW_BLOCK_LIMITED%%
   </Limit>
 </Policy>
-# <<< CUPS ADD-ON MANAGED CONFIG <<<
+${MANAGED_END}
 EOL
 }
 
