@@ -31,13 +31,13 @@ if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASSWORD" ]; then
         *)
             AUTH_READY=1
             if ! id "$ADMIN_USER" >/dev/null 2>&1; then
-                if ! adduser -D -H -s /sbin/nologin -G lpadmin "$ADMIN_USER"; then
+                if ! useradd -D -H -s /sbin/nologin -G lpadmin "$ADMIN_USER"; then
                     echo "Warning: could not create admin user '${ADMIN_USER}'; admin authentication disabled."
                     AUTH_READY=0
                 fi
             else
                 # Existing users must still be members of CUPS' admin group.
-                addgroup "$ADMIN_USER" lpadmin >/dev/null 2>&1 || true
+                usermod -aG lpadmin "$ADMIN_USER" >/dev/null 2>&1 || true
             fi
 
             admin_groups=$(id -nG "$ADMIN_USER" 2>/dev/null || true)

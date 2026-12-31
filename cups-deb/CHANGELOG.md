@@ -1,6 +1,10 @@
 # Changelog
 
-## [0.0.15] - 2026-12-26
+## [0.0.16] - 2026-12-31
+
+- user command bollocks
+
+## [0.0.15] - 2026-12-31
 
 - bump to a bunch of nerd iterative progress
 
