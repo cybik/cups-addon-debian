@@ -16,7 +16,8 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ADDON_DIR = REPO_ROOT / "cups"
+CUPS_DIR_NAME = "cups-deb"
+ADDON_DIR = REPO_ROOT / CUPS_DIR_NAME
 CONFIG_PATH = ADDON_DIR / "config.yaml"
 REPOSITORY_PATH = REPO_ROOT / "repository.json"
 CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
