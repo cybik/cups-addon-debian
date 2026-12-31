@@ -52,12 +52,12 @@ jobs:
       - name: Build add-on image (amd64)
         uses: docker/build-push-action@v6
         with:
-          context: cups
+          context: cups-deb
           platforms: linux/amd64
           load: true
-          tags: cups-addon:ci
+          tags: cups-addon-debian:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Smoke test image
-        run: .github/scripts/smoke_test.sh cups-addon:ci
+        run: .github/scripts/smoke_test.sh cups-addon-debian:ci
