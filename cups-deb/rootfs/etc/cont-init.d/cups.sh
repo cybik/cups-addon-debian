@@ -112,12 +112,10 @@ fi
 # "ServerAlias *" from the CUPS web UI) are kept as-is.
 # ─────────────────────────────────────────────────────────────
 CUPSD_CONF="$CONFIG_DIR/cupsd.conf"
-MANAGED_BEGIN="# >>> CUPS ADD-ON MANAGED CONFIG (regenerated on start; add custom settings outside) >>>"
-MANAGED_END="# <<< CUPS ADD-ON MANAGED CONFIG <<<"
 
 render_managed_config() {
-    printf '%s\n' "$MANAGED_BEGIN"
     cat << EOL
+# >>> CUPS ADD-ON MANAGED CONFIG (regenerated on start; add custom settings outside) >>>
 # Listen on all interfaces (Port covers TCP+UDP for IPP/AirPrint)
 Port 631
 Listen /run/cups/cups.sock
@@ -203,8 +201,8 @@ ${AUTH_POLICY}
     %%ALLOW_BLOCK_LIMITED%%
   </Limit>
 </Policy>
+# <<< CUPS ADD-ON MANAGED CONFIG <<<
 EOL
-    printf '%s\n' "$MANAGED_END"
 }
 
 update_managed_block() {
