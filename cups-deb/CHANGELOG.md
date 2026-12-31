@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.15] - 2026-12-26
+
+- bump to a bunch of nerd iterative progress
+
 ## [0.0.11] - 2026-12-26
 
 - New version rebasing things.

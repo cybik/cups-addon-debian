@@ -24,13 +24,13 @@ RUN apt update && \
         openprinting-ppds scdaemon rng-tools gpm gutenprint-locales hpijs-ppds \
         magicfilter psutils avahi-autoipd printer-driver-cups-pdf \
         suld-driver2-1.00.39 suld-ppd-4 suld-driver2-common-1 \
-        cups-backend-bjnp cups-x2go
+        cups-backend-bjnp cups-x2go \
+        zsh git nano
 
 # I refuse to not ZSH and oh-my-zsh available
 # Change shell because reasons
 # Default because a further pft
-RUN apt update && apt install -y zsh git nano \
-    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended && \
+RUN sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended && \
     usermod --shell /bin/zsh root && \
     sed -i "s|/bin/sh|/bin/zsh|g" /etc/default/useradd
 
