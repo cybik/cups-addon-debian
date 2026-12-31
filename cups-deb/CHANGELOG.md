@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.17] - 2026-12-31
+
+- rscode being weird
+
 ## [0.0.16] - 2026-12-31
 
 - user command bollocks
