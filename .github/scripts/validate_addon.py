@@ -20,7 +20,7 @@ CUPS_DIR_NAME = "cups-deb"
 ADDON_DIR = REPO_ROOT / CUPS_DIR_NAME
 CONFIG_PATH = ADDON_DIR / "config.yaml"
 REPOSITORY_PATH = REPO_ROOT / "repository.json"
-CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
+CHANGELOG_PATH = ADDON_DIR / "CHANGELOG.md"
 
 REQUIRED_KEYS = ("name", "version", "slug", "description", "arch", "startup")
 VALID_ARCHES = {"aarch64", "amd64", "armv7", "armhf", "i386"}
