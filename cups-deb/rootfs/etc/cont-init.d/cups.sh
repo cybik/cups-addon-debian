@@ -23,6 +23,10 @@ ADMIN_PASSWORD=$(jq -r '.admin_password // empty' /data/options.json 2>/dev/null
 AUTH_LOCATION=""
 AUTH_POLICY="AuthType None"
 
+create_user() {
+    useradd --comment "Home Assistant CUPS user" -m -d "/var/users/$ADMIN_USER" -s /sbin/nologin -G lpadmin "$ADMIN_USER"
+}
+
 if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASSWORD" ]; then
     case "$ADMIN_USER" in
         *:*|*[[:space:]]*|*/*)
@@ -31,7 +35,15 @@ if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASSWORD" ]; then
         *)
             AUTH_READY=1
             if ! id "$ADMIN_USER" >/dev/null 2>&1; then
-                if ! useradd -D -H -s /sbin/nologin -G lpadmin "$ADMIN_USER"; then
+                mkdir -p /var/users
+                if ! useradd \
+                        --comment "Home Assistant CUPS user" \
+                        --create-home \
+                        --home-dir "/var/users/$ADMIN_USER" \
+                        --shell /sbin/nologin \
+                        --groups lpadmin \
+                        "$ADMIN_USER" \
+                ; then
                     echo "Warning: could not create admin user '${ADMIN_USER}'; admin authentication disabled."
                     AUTH_READY=0
                 fi
