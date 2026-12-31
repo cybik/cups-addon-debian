@@ -14,9 +14,10 @@ RUN apt update
 RUN \
     bash -c 'echo "deb https://www.bchemnet.com/suldr/ debian extra" >> /etc/apt/sources.list' && \
     curl https://www.bchemnet.com/suldr/pool/debian/extra/su/suldr-keyring_4_all.deb -o "/tmp/keyring.deb" \
-        && apt install -y "/tmp/keyring.deb" && rm -f "/tmp/keyring.deb" && apt update && apt install -y suldr-keyring
+        && apt install -y "/tmp/keyring.deb" && rm -f "/tmp/keyring.deb"
 
 # Install all the things
+RUN apt update && apt install -y suldr-keyring
 RUN apt update && \
     apt install -y \
         printer-driver-all cups-filters cups-ppdc bluez-cups cups cups-bsd hplip \
