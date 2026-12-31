@@ -32,7 +32,7 @@ jobs:
       - name: Validate init scripts
         run: |
           set -euo pipefail
-          for script in cups/rootfs/etc/cont-init.d/*; do
+          for script in cups-deb/rootfs/etc/cont-init.d/*; do
             echo "bash -n $script"
             bash -n "$script"
           done

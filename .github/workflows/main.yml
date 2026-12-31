@@ -20,4 +20,4 @@ jobs:
           image-name: 'cups-addon-debian'
           platforms: 'linux/amd64'
           docker-build-context: 'cups-deb'
-          docker-file-path: 'cups/Dockerfile'
+          docker-file-path: 'cups-deb/Dockerfile'
