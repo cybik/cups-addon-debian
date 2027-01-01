@@ -1,5 +1,26 @@
 #!/usr/bin/with-contenv bashio
 
+# Log block
+log_warn() {
+    local -r MESSAGE="${1}"
+    bashio::log.warning "WARNING: ${MESSAGE}"
+}
+
+log_yell() {
+    local -r MESSAGE="${1}"
+    bashio::log.error "ERROR: ${MESSAGE}"
+}
+
+log_bomf() {
+    local -r MESSAGE="${1}"
+    bashio::log.fatal "FATAL: ${MESSAGE}"
+}
+
+log_info() {
+    local -r MESSAGE="${1}"
+    bashio::log.info "INFO: ${MESSAGE}"
+}
+
 CONFIG_DIR="/config"
 
 # ─────────────────────────────────────────────────────────────
@@ -30,7 +51,7 @@ create_user() {
 if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASSWORD" ]; then
     case "$ADMIN_USER" in
         *:*|*[[:space:]]*|*/*)
-            echo "Warning: invalid admin_username '${ADMIN_USER}'; admin authentication disabled."
+            log_warn "Invalid admin_username '${ADMIN_USER}'; admin authentication disabled."
             ;;
         *)
             AUTH_READY=1
@@ -44,7 +65,7 @@ if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASSWORD" ]; then
                         --groups lpadmin \
                         "$ADMIN_USER" \
                 ; then
-                    echo "Warning: could not create admin user '${ADMIN_USER}'; admin authentication disabled."
+                    log_warn "Could not create admin user '${ADMIN_USER}'; admin authentication disabled."
                     AUTH_READY=0
                 fi
             else
@@ -57,7 +78,7 @@ if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASSWORD" ]; then
                 *" lpadmin "*) ;;
                 *)
                     if [ "$AUTH_READY" -eq 1 ]; then
-                        echo "Warning: '${ADMIN_USER}' is not in the lpadmin group; admin authentication disabled."
+                        log_warn "'${ADMIN_USER}' is not in the lpadmin group; admin authentication disabled."
                     fi
                     AUTH_READY=0
                     ;;
@@ -67,15 +88,15 @@ if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASSWORD" ]; then
                 if printf '%s:%s\n' "$ADMIN_USER" "$ADMIN_PASSWORD" | chpasswd; then
                     AUTH_LOCATION=$'  AuthType Basic\n  Require user @SYSTEM'
                     AUTH_POLICY=$'    AuthType Basic\n    Require user @SYSTEM'
-                    echo "Admin authentication enabled for user '${ADMIN_USER}'."
+                    log_info "Admin authentication enabled for user '${ADMIN_USER}'."
                 else
-                    echo "Warning: could not set the password for '${ADMIN_USER}'; admin authentication disabled."
+                    log_warn "Could not set the password for '${ADMIN_USER}'; admin authentication disabled."
                 fi
             fi
             ;;
     esac
 else
-    echo "Admin authentication disabled (admin_username/admin_password empty)."
+    log_warn "Admin authentication disabled (admin_username/admin_password empty)."
 fi
 
 # Migrate legacy configuration to /config. Older releases kept everything
@@ -86,18 +107,24 @@ if [ ! -f "$CONFIG_DIR/.migrated" ]; then
     for legacy in /share/cups/config /data/cups/config; do
         [ -d "$legacy" ] || continue
         if [ ! -f "$CONFIG_DIR/cupsd.conf" ] && [ ! -f "$CONFIG_DIR/printers.conf" ]; then
-            echo "Migrating CUPS configuration from $legacy to $CONFIG_DIR..."
+            log_info "Migrating CUPS configuration from $legacy to $CONFIG_DIR..."
             cp -a "$legacy/." "$CONFIG_DIR/" 2>/dev/null || true
         fi
     done
     touch "$CONFIG_DIR/.migrated"
+else
+    log_info "Nothing migrated."
 fi
+
+log_info "Generating templated configuration at target path ${TARGET_PATH}"
 
 # Attempt to derive allow block from known rooturl
 if bashio::config.has_value 'hass_instance_rooturl'; then
-ROOT_URL="$(bashio::config 'hass_instance_rooturl')"
+    log_info "Deriving root URL into configuration"
+    ROOT_URL="$(bashio::config 'hass_instance_rooturl')"
 fi
 
+log_info "Adding root interface to the configuration"
 ROOT_INTERFACE="$(bashio::app.ip_address)"
 
 export ALLOW_BLOCK_BASE="  Allow localhost\n  Allow 10.0.0.0/8\n  Allow 172.16.0.0/12\n  Allow 192.168.0.0/16\n  Allow fe80::/10\n  Allow fd00::/8"
@@ -123,12 +150,15 @@ fi
 # Directives added outside the markers (for example
 # "ServerAlias *" from the CUPS web UI) are kept as-is.
 # ─────────────────────────────────────────────────────────────
+log_info "Configuration templating starts now"
 CUPSD_CONF="$CONFIG_DIR/cupsd.conf"
 MANAGED_BEGIN="# >>> CUPS ADD-ON MANAGED CONFIG (regenerated on start; add custom settings outside) >>>"
 MANAGED_END="# <<< CUPS ADD-ON MANAGED CONFIG <<<"
 
 render_managed_config() {
-    cat << EOL
+    local -r TARGET_PATH="${1}"
+    log_info "Generating templated configuration at target path ${TARGET_PATH}"
+    cat > ${TARGET_PATH} << EOL
 ${MANAGED_BEGIN}
 # Listen on all interfaces (Port covers TCP+UDP for IPP/AirPrint)
 Port 631
@@ -217,6 +247,8 @@ ${AUTH_POLICY}
 </Policy>
 ${MANAGED_END}
 EOL
+  sed -i "s|%%ALLOW_BLOCK_LIMITED%%|${ALLOW_BLOCK_LIMITED}|g" "$CUPSD_CONF.new"
+  sed -i "s|%%ALLOW_BLOCK_GENERAL%%|${ALLOW_BLOCK_GENERAL}|g" "$CUPSD_CONF.new"
 }
 
 update_managed_block() {
@@ -232,20 +264,17 @@ update_managed_block() {
     ' "$CUPSD_CONF" > "$CUPSD_CONF.tmp"
 }
 
-render_managed_config | \
-  sed "s|%%ALLOW_BLOCK_LIMITED%%|${ALLOW_BLOCK_LIMITED}|g" | \
-  sed "s|%%ALLOW_BLOCK_GENERAL%%|${ALLOW_BLOCK_GENERAL}|g" \
-  > "$CUPSD_CONF.new"
+render_managed_config "$CUPSD_CONF.new"
 
 if [ ! -s "$CUPSD_CONF" ]; then
     mv "$CUPSD_CONF.new" "$CUPSD_CONF"
-    echo "Created cupsd.conf with the managed configuration block."
+    log_info "Created cupsd.conf with the managed configuration block."
 elif grep -qF -- "$MANAGED_BEGIN" "$CUPSD_CONF" &&
      grep -qF -- "$MANAGED_END" "$CUPSD_CONF"; then
     update_managed_block
     mv "$CUPSD_CONF.tmp" "$CUPSD_CONF"
     rm -f "$CUPSD_CONF.new"
-    echo "Updated the managed cupsd.conf block; custom settings preserved."
+    log_info "Updated the managed cupsd.conf block; custom settings preserved."
 else
     # Older versions rewrote cupsd.conf on every start. Migrate only when the
     # file is still byte-for-byte what we generated; otherwise treat any
@@ -254,11 +283,11 @@ else
         '$0 != begin && $0 != end' "$CUPSD_CONF.new" > "$CUPSD_CONF.legacy"
     if cmp -s "$CUPSD_CONF" "$CUPSD_CONF.legacy"; then
         mv "$CUPSD_CONF.new" "$CUPSD_CONF"
-        echo "Migrated cupsd.conf to the managed configuration block."
+        log_info "Migrated cupsd.conf to the managed configuration block."
     else
         rm -f "$CUPSD_CONF.new"
-        echo "Preserving existing cupsd.conf with custom changes (no managed markers)."
-        echo "To let the add-on manage it again, back it up and remove it before restarting."
+        log_info "Preserving existing cupsd.conf with custom changes (no managed markers)."
+        log_info "To let the add-on manage it again, back it up and remove it before restarting."
     fi
     rm -f "$CUPSD_CONF.legacy"
 fi
@@ -284,7 +313,7 @@ fi
 # ─────────────────────────────────────────────────────────────
 
 if [ -d /etc/cups ] && [ ! -L /etc/cups ]; then
-    echo "Replacing /etc/cups directory with symlink to $CONFIG_DIR..."
+    log_info "Replacing /etc/cups directory with symlink to $CONFIG_DIR..."
 
     # Copy any default config files from the package-installed
     # /etc/cups/ (e.g. cups-files.conf) that don't yet exist in
@@ -301,7 +330,7 @@ if [ -d /etc/cups ] && [ ! -L /etc/cups ]; then
         esac
         if [ ! -e "$CONFIG_DIR/$base" ]; then
             cp -r "$item" "$CONFIG_DIR/$base"
-            echo "  Copied default $base to persistent storage."
+            log_info "  Copied default $base to persistent storage."
         fi
     done
 
@@ -311,7 +340,7 @@ if [ -d /etc/cups ] && [ ! -L /etc/cups ]; then
 
     rm -rf /etc/cups
     ln -sf "$CONFIG_DIR" /etc/cups
-    echo "/etc/cups → $CONFIG_DIR"
+    log_info "/etc/cups → $CONFIG_DIR"
 else
     # Already a symlink or does not exist — just ensure it.
     rm -rf /etc/cups
@@ -350,7 +379,7 @@ DRIVER_DEB=$(jq -r '.printer_driver_deb // empty' /data/options.json 2>/dev/null
 if [ -n "$DRIVER_DEB" ]; then
     DRIVER_PATH="$CONFIG_DIR/${DRIVER_DEB}"
     if [ -f "$DRIVER_PATH" ]; then
-        echo "Installing printer driver from ${DRIVER_PATH}..."
+        log_info "Installing printer driver from ${DRIVER_PATH}..."
         EXTRACT_DIR=$(mktemp -d)
         dpkg -x "$DRIVER_PATH" "$EXTRACT_DIR"
         # Copy CUPS filters
@@ -367,24 +396,24 @@ if [ -n "$DRIVER_DEB" ]; then
             cp -r "${EXTRACT_DIR}/usr/share/cups/model/." /usr/share/cups/model/
         fi
         rm -rf "$EXTRACT_DIR"
-        echo "Printer driver installed."
+        log_info "Printer driver installed."
     else
-        echo "Warning: printer_driver_deb set to '${DRIVER_DEB}' but $CONFIG_DIR/${DRIVER_DEB} was not found."
+        log_warn "printer_driver_deb set to '${DRIVER_DEB}' but $CONFIG_DIR/${DRIVER_DEB} was not found."
     fi
 fi
 
 # Verify printer drivers are available
-echo "Available printer drivers:"
-lpinfo -m 2>/dev/null | head -20 || echo "CUPS not yet running; drivers will be listed after start."
+log_info "Available printer drivers:"
+lpinfo -m 2>/dev/null | head -20 || log_warn "CUPS not yet running; drivers will be listed after start."
 
 # D-Bus + Avahi so cupsd can advertise shared queues as AirPrint (_ipp._tcp).
 # This init script blocks on cupsd -f, so daemons must start here rather than
 # as sibling s6 services.
-echo "Starting D-Bus and Avahi for AirPrint..."
+log_info "Starting D-Bus and Avahi for AirPrint..."
 mkdir -p /run/dbus /run/avahi-daemon
 dbus-uuidgen --ensure >/dev/null 2>&1 || true
 if [ ! -S /run/dbus/system_bus_socket ]; then
-    dbus-daemon --system || echo "Warning: dbus-daemon failed to start"
+    dbus-daemon --system || log_warn "Failed to start dbus-daemon"
 fi
 for _ in $(seq 1 25); do
     [ -S /run/dbus/system_bus_socket ] && break
@@ -392,9 +421,9 @@ for _ in $(seq 1 25); do
 done
 if [ ! -S /run/avahi-daemon/socket ]; then
     if avahi-daemon --daemonize --no-drop-root --no-rlimits; then
-        echo "Avahi started."
+        log_info "Avahi started."
     else
-        echo "Warning: avahi-daemon failed; AirPrint discovery may not work."
+        log_warn "Failed strting avahi-daemon; AirPrint discovery may not work."
     fi
 fi
 for _ in $(seq 1 25); do

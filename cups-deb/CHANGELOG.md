@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.20] - 2027-01-01
+
+- logging bits, slightly off but nevertheless
+
 ## [0.0.19] - 2027-01-01
 
 - script edit to allow debugging the docker container locally without an ass
