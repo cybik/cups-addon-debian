@@ -117,10 +117,9 @@ else
 fi
 
 # Attempt to derive allow block from known rooturl
-if bashio::config.has_value 'hass_instance_rooturl'; then
-    log_info "Deriving root URL into configuration"
-    ROOT_URL="$(bashio::config 'hass_instance_rooturl')"
-fi
+log_info "Deriving root URL into configuration"
+ROOT_URL=$(jq -r '.hass_instance_rooturl // empty' /data/options.json 2>/dev/null || true)
+log_info "RootURL value: ${ROOT_URL}"
 
 log_info "Adding root interface to the configuration"
 ROOT_INTERFACE="$(bashio::app.ip_address)"
