@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.19] - 2027-01-01
+
+- script edit to allow debugging the docker container locally without an ass
+  istant instance
+
 ## [0.0.18] - 2026-12-31
 
 - refine

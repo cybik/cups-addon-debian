@@ -17,8 +17,8 @@ chmod -R 775 "$CONFIG_DIR"
 # ─────────────────────────────────────────────────────────────
 # Configure CUPS admin authentication from the app options
 # ─────────────────────────────────────────────────────────────
-ADMIN_USER=$(jq -r '.admin_username // empty' /data/options.json 2>/dev/null || true)
-ADMIN_PASSWORD=$(jq -r '.admin_password // empty' /data/options.json 2>/dev/null || true)
+ADMIN_USER=${1:-$(jq -r '.admin_username // empty' /data/options.json 2>/dev/null || true)}
+ADMIN_PASSWORD=${2:-$(jq -r '.admin_password // empty' /data/options.json 2>/dev/null || true)}
 
 AUTH_LOCATION=""
 AUTH_POLICY="AuthType None"
