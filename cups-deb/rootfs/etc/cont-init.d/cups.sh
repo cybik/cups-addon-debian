@@ -116,8 +116,6 @@ else
     log_info "Nothing migrated."
 fi
 
-log_info "Generating templated configuration at target path ${TARGET_PATH}"
-
 # Attempt to derive allow block from known rooturl
 if bashio::config.has_value 'hass_instance_rooturl'; then
     log_info "Deriving root URL into configuration"

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.21] - 2027-01-01
+ 
+- bad copypasta
+
 ## [0.0.20] - 2027-01-01
 
 - logging bits, slightly off but nevertheless
